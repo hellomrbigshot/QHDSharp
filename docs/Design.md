@@ -1,12 +1,16 @@
 # How QHDSharp works
 
-[English overview](../README.md) · [简体中文](../README.zh-CN.md)
+[Project home](../README.md) · [简体中文](Design.zh-CN.md) · [User guide](Guide.md) · [Measurements](comparison/README.md) · [Contributing](../CONTRIBUTING.md)
 
 ## Choosing a display
 
 Two displays can share a 1920 × 1080 point desktop and a 3840 × 2160 drawing surface while using different physical panels. [DisplayTarget.h](../Sources/DisplayTarget.h) resolves the external panel through CoreDisplay and the I/O Registry. It requires native dimensions of exactly 2560 × 1440, then checks scale, mode, rotation, mirror state, frame and availability. If the driver omits the native dimensions, the display is skipped.
 
 Automatic mode requires a single detected QHD panel. A manual choice uses the UUID supplied by Core Graphics. Duplicate IDs cannot be selected together. A dock or port change can affect the identity reported by the system. Recheck the menu after changing connections.
+
+The app and [read-only inspector](../Scripts/Inspect.m) share a snapshot of the screen list and the same eligibility checks. A mode must be awake, active, unrotated and unmirrored. It needs a 16∶9 frame, logical dimensions strictly between 1280 × 720 and 2560 × 1440, a 2× backing scale and exactly twice as many drawing pixels along each axis. The target must not overlap any other screen. A second detected QHD panel stops automatic selection even if its mode is ineligible.
+
+The inspector shows the first failing check for each display and ignores saved choices. For example, `[unknown-panel]` means native dimensions were unavailable. An `eligible` row may still lack `[automatic target]` due to a second QHD or overlapping frames. [Read the reason codes](Guide.md#check-your-displays).
 
 The panel uses AppKit coordinates, including negative screen origins. It starts transparent. Before showing it, [main.m](../Sources/main.m) validates the display ID, frame and backing dimensions again. A screen reconfiguration hides it and schedules fresh checks after 0.35, 1.8 and 5 seconds. Opening the menu retries if a driver populated its data later.
 
@@ -28,15 +32,26 @@ This relies on undocumented behavior in CoreDisplay, AppKit and QuartzCore, incl
 
 [Adaptive.h](../Sources/Adaptive.h) tracks sustained load. About every 240 ms the app samples available WindowServer Metal time and device utilization counters. Two busy samples pause the effect. Three calm samples and a cooldown are required to resume it. Repeated bursts extend the cooldown to at most 12 seconds. Missing GPU counters leave motion detection available. Low Power Mode, serious thermal pressure, sleep and inactive sessions also pause the effect.
 
+| Signal | Rule |
+| --- | --- |
+| Busy | WindowServer Metal time divided by elapsed time ≥ 22.5% or device utilization ≥ 80%, twice in a row |
+| Calm | Each available metric is below its threshold (9.5% and 65% respectively), three times in a row, and the cooldown has elapsed |
+| Cooldown | Starts at 0.7 s. A new pause within 2.2 s of recovery increases it to at least 2.5 s, then doubles it up to 12 s. |
+| Missing readings | A missing pair or a gap of at least 1.5 s breaks a streak. More than 2 s without either counter clears the load pause. |
+
 These heuristics do not identify every animation or video. The filter can still add work while a video plays. Measuring the app process alone misses work in WindowServer.
 
 ## Checking changes
 
 | Command | Scope |
 | --- | --- |
-| `make check` | Local build, signature, resource lint and deterministic policy tests |
+| `make lint` | Local documentation links, headings, metadata and translations |
+| `make test` | Resource syntax and deterministic policy tests |
+| `make check` | Build app and tools, run tests and validate docs, recorded GPU data, resources and signature |
 | `make inspect` | Read-only hardware and layer API checks on the current Mac |
+| `make preview` | Package a standalone before/after viewer at `build/QHDSharp-preview.html` |
 | `make scores` | Offline edge measurements on [three fixed charts](comparison/README.md) |
+| `make replay` | [Optional Metal benchmark](comparison/README.md#run-a-fresh-gpu-replay), saving a validated `build/replay.csv` |
 | `make package` | Locally signed app ZIP in the ignored build directory |
 | `make dmg` | [Ad hoc disk image and SHA-256 checksum](Distribution.md) |
 | `make notarized-dmg` | Developer ID build, requires signing and notarization credentials |

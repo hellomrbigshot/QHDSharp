@@ -7,6 +7,25 @@ body:
       value: |
         This report is public. Omit names, serial numbers, UUIDs, screenshots of personal content and full system logs.
         反馈内容将公开，请勿提交姓名、序列号、UUID、私人桌面截图和完整系统日志。
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome · 使用结果
+      options:
+        - Works as expected · 正常使用
+        - Display skipped · 屏幕未被选中
+        - Wrong display or position · 目标或位置错误
+        - Image quality or performance · 画质或性能问题
+        - Other · 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit · 应用版本或提交编号
+      placeholder: "v0.1.0 DMG"
+    validations:
+      required: true
   - type: input
     id: environment
     attributes:
@@ -25,7 +44,7 @@ body:
     id: result
     attributes:
       label: What worked or went wrong? · 实际效果和遇到的问题
-      description: Include relevant steps such as scrolling, unplugging or waking. 可描述滚动、拔插、唤醒等步骤。
+      description: Include the menu status and what changed after Pause, reconnect or wake. 请注明菜单状态，以及暂停、拔插或唤醒后的变化。
     validations:
       required: true
   - type: textarea

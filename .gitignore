@@ -7,3 +7,12 @@ xcuserdata/
 .env
 .idea/
 .vscode/
+__pycache__/
+*.pyc
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.keychain-db
+*.dmg
+*.dmg.sha256

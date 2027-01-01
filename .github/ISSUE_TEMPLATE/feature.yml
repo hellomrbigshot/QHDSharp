@@ -1,0 +1,24 @@
+name: Feature or documentation idea · 功能或文档建议
+description: Suggest a change to the app, tools or instructions. 提议改善功能、工具或说明。
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? · 你想解决什么问题？
+      description: Describe a task, a missing instruction or a point of friction. 描述具体场景或卡住的步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: How would you tell it worked? · 怎样判断改善有效？
+      placeholder: Describe the expected change in the menu, behavior or guide.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried? · 尝试过哪些方案？
+      description: Omit personal data and full system reports. 请勿提交个人信息和完整系统报告。

@@ -1,39 +1,58 @@
-# QHDSharp
+<p align="center">
+  <img src="docs/assets/icon.png" width="96" height="96" alt="">
+</p>
+<h1 align="center">QHDSharp</h1>
+<p align="center"><strong>Sharpen small text on a 1440p Mac display without changing the size of your desktop.</strong></p>
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/Guide.md">Setup &amp; troubleshooting</a> ·
+  <a href="docs/comparison/README.md">Before &amp; after</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+<p align="center">
+  <a href="https://github.com/hellomrbigshot/QHDSharp/actions/workflows/check.yml"><img src="https://github.com/hellomrbigshot/QHDSharp/actions/workflows/check.yml/badge.svg?branch=main" alt="Build and test on main"></a>
+  <a href="https://github.com/hellomrbigshot/QHDSharp/releases/latest"><img src="https://img.shields.io/github/v/release/hellomrbigshot/QHDSharp?label=macOS" alt="Latest macOS release"></a>
+</p>
 
-A menu bar app for **external 1440p monitors** on Apple silicon Macs running macOS 27. It gently sharpens small type at your current HiDPI setting. It pauses while you scroll or drag a window and leaves a second 4K screen alone.
+When “looks like 1920 × 1080” makes your external QHD monitor comfortable to read but leaves fine strokes a little soft, QHDSharp adds a touch of edge contrast. It runs in the menu bar, pauses while you scroll or drag, and resumes about half a second after you stop.
 
-**[Download v0.1.0 for Mac](https://github.com/hellomrbigshot/QHDSharp/releases/download/v0.1.0/QHDSharp-0.1.0-macOS-arm64-adhoc.dmg)** · [Checksums and notes](https://github.com/hellomrbigshot/QHDSharp/releases/tag/v0.1.0) · [简体中文](README.zh-CN.md) · [Build from source](#build-and-try)
+**[Download v0.1.0 for Mac · 2.4 MiB](https://github.com/hellomrbigshot/QHDSharp/releases/download/v0.1.0/QHDSharp-0.1.0-macOS-arm64-adhoc.dmg)** · [Checksum and release notes](https://github.com/hellomrbigshot/QHDSharp/releases/tag/v0.1.0) · [Build from source](#build-from-source)
 
-The app has an ad hoc signature. It has no Apple Developer ID signature or notarization, so macOS may block the first launch. [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+**Requires Apple silicon, macOS 27.x and an external 2560 × 1440 monitor already using scaled HiDPI.** The download has an ad hoc signature and no Apple notarization. [Check the download and read the first-launch caveats](docs/Guide.md#install-v010).
 
-1. Open the DMG and drag **QHDSharp** to **Applications**.
-2. Eject the disk image. Quit any other desktop sharpening overlay, then open QHDSharp from Applications.
-3. Look for the viewfinder icon in the menu bar. Use **Pause** on a page of small text to compare. The app has no Dock icon.
+[<img src="docs/comparison/comparison.png" width="896" alt="Simulated HiDPI downscaling of 13 and 11 pt text on white and black. Standard on the left, QHDSharp on the right.">](docs/comparison/README.md)
 
-<img src="docs/comparison/comparison.png" width="896" alt="The same small text before and after sharpening on light and dark backgrounds.">
+Look at the gaps in **目** on the second white line. The difference is subtle. This is a downscaling simulation using the [same test chart](docs/comparison/sources/base.png) on both sides. [Zoom in on one character and explore the GPU cost](docs/comparison/README.md).
 
-[Why we zoomed in on one character, and what scrolling costs](docs/comparison/README.md) · [How the filter works](docs/Design.md)
+## Try it in a minute
 
-## Is my display eligible?
+1. In **System Settings → Displays**, confirm the QHD screen uses scaled HiDPI. A “1920 × 1080” label alone can also mean 1×. QHDSharp never changes your resolution or adds modes.
+2. Open the DMG, drag **QHDSharp** into **Applications** and eject the image. Quit other sharpening overlays, then open QHDSharp from Applications.
+3. Click the viewfinder or pause circle in the menu bar. There is no Dock icon. Check the status line and choose **Target Display** if asked.
+4. Put a text window on the QHD screen. Stop scrolling. Switch between **Pause sharpening** and **Resume sharpening** at the same zoom level. Quit to remove the effect immediately.
 
-The app needs a working scaled HiDPI mode. It uses private compositor APIs that may change with system updates.
+**No change?** [Read the menu message](docs/Guide.md#read-the-menu) · [Check your display mode](docs/Guide.md#check-the-display-mode) · [Remove QHDSharp](docs/Guide.md#remove-qhdsharp)
 
-A common setup uses **1920 × 1080 points** on a QHD panel. macOS draws 3840 × 2160 pixels before reducing that image to 2560 × 1440. This app adds a little edge contrast before that reduction. The system still performs the reduction. Native fractional rendering and new HiDPI modes are outside this project.
+## Which screens work?
 
-| Desktop setup | App behavior |
-| --- | --- |
-| One external QHD in scaled HiDPI | Selects it automatically |
-| QHD and 4K in extended desktop mode | Targets only the QHD, even if both draw 3840 × 2160 |
-| Several QHD displays | Waits for a choice in **Target Display** |
-| Saved display disconnected | Waits for it to return or for another explicit choice |
-| Built-in, mirrored, rotated or unrecognized display | Skips that display |
-| Native 1× or pixel-aligned 1280 × 720 HiDPI | Skips the effect |
+| Setup | Expected behavior | Evidence |
+| --- | --- | --- |
+| One external QHD at 1920 × 1080 HiDPI | Automatic. macOS draws 3840 × 2160, then reduces it to 2560 × 1440. | Prototype tested on one setup running macOS 27.3.1 |
+| QHD alongside a 4K display | Only the QHD is eligible, even if both desktops look like 1080p. | Simulated layouts |
+| Several detected QHD panels | Choose one. If a saved screen disappears, the app waits. | Simulated layouts |
+| Built-in, mirrored, rotated, 1× or 1280 × 720 HiDPI | Skipped. Unknown panel dimensions also keep the filter off. | Selection rules |
 
-The target must be awake and use a 16∶9 mode with a 2× backing surface and logical width strictly between 1280 and 2560 points. Some adapters omit native panel dimensions or expose duplicate display IDs. A missing or ambiguous match keeps the effect off.
+The app needs an awake, unrotated panel with a 16∶9 desktop, a 2× drawing surface and a logical width strictly between 1280 and 2560 points. Private system interfaces can change after a macOS update. [See the selection rules and layer design](docs/Design.md).
 
-## Build and try
+## Trade-offs and privacy
 
-Choose a compatible scaled HiDPI mode first. Use an Apple silicon Mac with the macOS 27 SDK, Clang, Swift, Git and Make. There are no third-party package dependencies. If you already have the source, start with `make check` in its root directory.
+- **Image quality.** The filter also affects pictures and video. It can add bright outlines. Pause it for color work. Some full-screen or protected surfaces may bypass it.
+- **Power.** Sharpening uses extra GPU time. The app pauses under sustained load, in Low Power Mode and during thermal protection. Load on another display can delay recovery. [Reproduce the offscreen benchmark](docs/comparison/README.md#run-a-fresh-gpu-replay).
+- **Privacy.** No screen recording, keystroke logging, analytics or network requests. The app checks gesture counters and GPU statistics, briefly reads GPU client names and checks pointer position during motion on multi-screen setups. A manual display choice saves its UUID locally. [Data flow and reporting](SECURITY.md).
+
+## Build from source
+
+Use an Apple silicon Mac with the macOS 27 SDK, Clang, Swift, Git, Make and Python 3. The build uses system frameworks and the Python standard library. No package manager or signing account is required.
 
 ```sh
 git clone https://github.com/hellomrbigshot/QHDSharp.git
@@ -42,27 +61,16 @@ make check
 make inspect
 ```
 
-`make check` builds and locally signs the app, runs policy tests and verifies the signature. `make inspect` checks the current displays and layer APIs without creating a panel. It prints dimensions and eligibility, omitting monitor names, serial numbers and UUIDs.
+`make check` builds and signs the local app, compiles the tools and checks policy, links, translations and bundle contents. `make inspect` is read-only. Look for a display marked `eligible` and a passing layer probe. [Interpret the output](docs/Guide.md#check-your-displays). When ready, run `open build/QHDSharp.app`.
 
-1. Check the output for `eligible` and a successful layer API probe. The app stays idle without a compatible display.
-2. Quit other desktop sharpening overlays to avoid stacking effects.
-3. Open the app from Finder or run `open "build/QHDSharp.app"`.
-4. Use the menu bar to pick a display, pause and compare, or quit. **Open at Login** is optional. Move the app to its permanent location before enabling it.
+Just want to compare the text? Run `make preview` with Make and Python 3, then open `build/QHDSharp-preview.html` in a browser. The offline viewer works without launching the app.
 
-To remove the app, first select **Target Display → Automatic** to clear any saved display preference. Turn off **Open at Login**, quit and delete the app. The app installs no drivers, display overrides or background helpers. Local builds use an ad hoc signature and are unnotarized.
+## Help test another setup
 
-## Limits and privacy
+The most useful next test is a **physical QHD + 4K desktop**. Put a text window on each screen, toggle sharpening and check both screens after reconnecting the QHD. [Share what you saw](https://github.com/hellomrbigshot/QHDSharp/issues/new?template=display.yml), including setups that work. If this helped you keep a monitor you like, a GitHub star helps others find the project.
 
-- The filter affects pictures as well as text. It can produce halos and adds GPU work. Pause it for color-critical tasks. Performance depends on the desktop content and hardware.
-- The underlying prototype ran on one QHD display in 1920 × 1080 HiDPI on macOS 27.3.1. Multi-display behavior is covered by simulated tests. Physical QHD + 4K behavior and other scaling ratios still need hardware validation.
-- The app uses a click-through panel. Some full-screen apps, system surfaces and protected content may bypass it.
-- No screen recordings, keystrokes, analytics or network requests. The compositor processes pixels. The app reads aggregate input counters and available GPU statistics. To locate WindowServer, it briefly reads GPU client names and discards them. On multi-display systems it checks pointer position during scroll or drag without storing it.
-- Manual selection stores a display UUID locally. GPU pressure is system-wide, so activity on another screen can temporarily pause the effect on the QHD display.
-
-## Help test another display
-
-[Share a compatibility result](https://github.com/hellomrbigshot/QHDSharp/issues/new?template=display.yml) if you try another monitor or dock. A report from a physical QHD + 4K setup would be especially useful.
+[Contribution guide](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Packaging](docs/Distribution.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
 ## License
 
-QHDSharp is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), `LicenseRef-MITNC-1.0`. Section 2 excludes Anthropic and specified related parties and systems. Independent users retain their choice of tools for their own non-Anthropic purposes. See [the upstream text](https://github.com/the-shop/mitnc/blob/ae1b101db4b537710ae8634c95a265a903932d22/versions/MITNC-1.0/LICENSE) and [third-party notices](docs/Design.md#references).
+QHDSharp is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), `LicenseRef-MITNC-1.0`. Section 2 excludes Anthropic and specified related parties and systems. Independent users retain their choice of tools for their own non-Anthropic purposes. See the [upstream text](https://github.com/the-shop/mitnc/blob/ae1b101db4b537710ae8634c95a265a903932d22/versions/MITNC-1.0/LICENSE) and [third-party notices](docs/Design.md#references).

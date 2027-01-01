@@ -1,0 +1,37 @@
+name: App or build bug · 应用或构建问题
+description: Report a reproducible error in the app, build or tools. 反馈可复现的错误。
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For display detection or image quality, use the [display form](https://github.com/hellomrbigshot/QHDSharp/issues/new?template=display.yml).
+        For security concerns, follow [SECURITY.md](https://github.com/hellomrbigshot/QHDSharp/blob/main/SECURITY.md).
+        显示器识别与画质问题请用兼容性表单，安全问题请私下反馈。请勿公开私人信息。
+  - type: input
+    id: version
+    attributes:
+      label: App or commit, macOS and chip · 应用或提交版本、系统与芯片
+      placeholder: "v0.1.0 DMG, macOS 27.x, Apple silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      description: Include the command or menu action. 请写明操作的菜单或执行的命令。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior · 预期与实际结果
+      description: Include a short error or status message. 请附简短报错或状态提示。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Optional details · 可选补充
+      description: Omit personal file paths, full logs, serials and UUIDs. 请删除个人路径、完整日志、序列号和 UUID。

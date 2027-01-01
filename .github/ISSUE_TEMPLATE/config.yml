@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup and troubleshooting · 安装与排查
+    url: https://github.com/hellomrbigshot/QHDSharp/blob/main/docs/Guide.md
+    about: Check display modes and menu messages. 文首可切换到简体中文。
+  - name: Report a security concern · 安全反馈
+    url: https://github.com/hellomrbigshot/QHDSharp/blob/main/SECURITY.md
+    about: Read the private reporting instructions before posting. 请先查看私下反馈方式。

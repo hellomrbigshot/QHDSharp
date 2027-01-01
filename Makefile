@@ -4,7 +4,7 @@ CFLAGS = -O2 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function \
           -fobjc-arc -arch arm64 -mmacosx-version-min=$(MIN_MACOS) -ISources
 FRAMEWORKS := -framework AppKit -framework QuartzCore -framework IOKit
 
-.PHONY: build check test run package scores inspect
+.PHONY: build check test lint run package scores inspect
 
 build:
 	@mkdir -p "build"
@@ -15,7 +15,11 @@ build:
 check: build test tools preview
 	python3 docs/comparison/summarize.py > /dev/null
 	python3 docs/comparison/summarize.py docs/comparison/replay-example.csv > /dev/null
+	python3 Tests/check_repository.py --app "$(APP)"
 	codesign --verify --strict --verbose=2 "$(APP)"
+
+lint:
+	python3 Tests/check_repository.py
 
 test:
 	@mkdir -p "build"
@@ -62,6 +66,22 @@ replay: build/Replay
 		./build/Replay > "$$csv"; \
 		python3 docs/comparison/summarize.py "$$csv"; \
 		mv "$$csv" build/replay.csv
+
+.PHONY: help
+help:
+	@printf '%s\n' \
+		'build       Build the ad hoc signed app in build/ (default)' \
+		'lint        Check local documentation, metadata and translations' \
+		'test        Lint resources and run synthetic policy tests' \
+		'check       Build app and tools, test, validate data and verify signing' \
+		'inspect     Read-only display and layer API diagnostics' \
+		'run         Build and launch the menu bar app' \
+		'preview     Package an offline A/B comparison in build/' \
+		'scores      Score the bundled text charts offline' \
+		'replay      Run the optional Metal workload and save build/replay.csv' \
+		'package     Build a local app ZIP' \
+		'dmg         Create and verify an ad hoc release image' \
+		'notarized-dmg  Sign and submit to Apple (see docs/Distribution.md)'
 
 .PHONY: preview
 preview:
