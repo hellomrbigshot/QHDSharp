@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="264" viewBox="0 0 896 264" role="img" aria-labelledby="title description">
+  <title id="title">Cumulative GPU time in a synthetic offscreen replay</title>
+  <desc id="description">Average of three 600-frame runs. Off 219.62 ms. Always-on prototype 622.44 ms. Adaptive prototype 248.13 ms. Lower is better.</desc>
+  <rect x="1" y="1" width="894" height="262" rx="16" fill="#131b27" stroke="#354358"/>
+  <g font-family="Helvetica Neue, Arial, sans-serif" fill="#f1f5f9">
+    <text x="28" y="39" font-size="21" font-weight="bold">GPU time per replay</text>
+    <text x="867" y="38" text-anchor="end" fill="#a8b8ca" font-size="14" letter-spacing="1">OFFSCREEN · LOWER IS BETTER</text>
+    <path d="M28 57H868 M28 209H868" stroke="#324056"/>
+    <g font-size="16">
+      <text x="28" y="92">Sharpening off</text>
+      <text x="28" y="139">Legacy always-on</text>
+      <text x="28" y="186" fill="#50dfcb" font-weight="bold">Adaptive</text>
+    </g>
+    <rect x="203" y="75" width="186.68" height="22" rx="5" fill="#94a3b8"/>
+    <rect x="203" y="122" width="529.07" height="22" rx="5" fill="#e4aa76"/>
+    <rect x="203" y="169" width="210.91" height="22" rx="5" fill="#50dfcb"/>
+    <g text-anchor="end" font-family="Menlo, monospace" font-size="16">
+      <text x="865" y="92">219.62 ms</text>
+      <text x="865" y="139">622.44 ms</text>
+      <text x="865" y="186" fill="#50dfcb">248.13 ms</text>
+    </g>
+    <text x="28" y="242" font-size="14" fill="#bac5d2">3840 × 2160 Metal texture   ·   600 logical frames   ·   Mean of 3 runs per configuration</text>
+  </g>
+</svg>

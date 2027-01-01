@@ -69,7 +69,7 @@ for c in 0...1 {
   let ink = c == 0 ? 0x96a4b6 : 0x54e0c7
   block(x, 42, 22, 22, ink, 11)
   if c == 0 { block(x + 4, 46, 14, 14, 0x131B27, 7) }
-  label(c == 0 ? "Standard HiDPI" : "HiDPI Edge", x + 42, 65, 36, .semibold, 0xf2f6fa)
+  label(c == 0 ? "Standard HiDPI" : "QHDSharp", x + 42, 65, 36, .semibold, 0xf2f6fa)
   label(c == 0 ? "BEFORE" : "AFTER", x + 808, 62, 24, .semibold, ink, 1.5, true)
 }
 label("DOWNSCALE SIMULATION", 52, 506, 23, .semibold, 0xadbacb, 1.6)

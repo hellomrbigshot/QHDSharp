@@ -1,6 +1,6 @@
 import AppKit
 
-let icons = URL(fileURLWithPath: "Edge.iconset")
+let icons = URL(fileURLWithPath: "QHDSharp.iconset")
 try FileManager.default.createDirectory(at: icons, withIntermediateDirectories: true)
 for s in [16, 32, 128, 256, 512] {
   for scale in [1, 2] {

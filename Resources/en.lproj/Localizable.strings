@@ -11,7 +11,7 @@
 "approval" = "Allow in System Settings…";
 "login" = "Open at Login";
 "checking" = "Checking displays…";
-"quit" = "Quit HiDPI Edge";
+"quit" = "Quit QHDSharp";
 "active" = "Sharpening %@ · %d × %d HiDPI";
 "automatic" = "Automatic (one QHD display)";
 "displayName" = "%lu. %@  (x %d, y %d)";

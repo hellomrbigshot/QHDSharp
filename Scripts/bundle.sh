@@ -2,18 +2,19 @@
 # Assemble a fresh bundle so links or old files inside build/ never get signed.
 set -eu
 cd "$(dirname "$0")/.."
-stage=$(mktemp -d "$PWD/build/edge.XXXXXX")
+stage=$(mktemp -d "$PWD/build/qhdsharp.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-app="HiDPI Edge.app"
+app="QHDSharp.app"
 contents="$stage/$app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
-cp build/HiDPIEdge "$contents/MacOS/"
+cp build/QHDSharp "$contents/MacOS/"
 cp Resources/Info.plist "$contents/"
 cp -R Resources/*.lproj "$contents/Resources/"
+cp LICENSE docs/m1ddc-LICENSE.txt "$contents/Resources/"
 (
     cd "$stage"
     xcrun swift ../../Scripts/Icon.swift
-    iconutil -c icns Edge.iconset -o "$contents/Resources/Edge.icns"
+    iconutil -c icns QHDSharp.iconset -o "$contents/Resources/QHDSharp.icns"
 )
 codesign --force --sign - --timestamp=none "$stage/$app"
 codesign --verify --strict "$stage/$app"

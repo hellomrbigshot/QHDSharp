@@ -26,10 +26,15 @@ static uint64_t workNs(io_registry_entry_t e) {
     }
     return sum;
 }
-static io_registry_entry_t compositor(void) {
+// Most Apple silicon drivers put the relevant clients under IOAccelerator.
+// Restrict the search to that subtree first, especially during hot-plug.
+static io_registry_entry_t findCompositor(io_registry_entry_t gpu) {
     io_iterator_t it = 0;
-    if (IORegistryCreateIterator(kIOMainPortDefault, kIOServicePlane, kIORegistryIterateRecursively,
-                                 &it))
+    kern_return_t status =
+        gpu ? IORegistryEntryCreateIterator(gpu, kIOServicePlane, kIORegistryIterateRecursively, &it)
+            : IORegistryCreateIterator(kIOMainPortDefault, kIOServicePlane,
+                                       kIORegistryIterateRecursively, &it);
+    if (status != KERN_SUCCESS)
         return 0;
     uint64_t best = 0;
     io_registry_entry_t retained = 0, e = 0;
@@ -76,7 +81,10 @@ static double utilization(io_service_t e) {
     if ((self = [super init])) {
         _counts = counts();
         _gpu = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"));
-        _ws = compositor();
+        if (_gpu)
+            _ws = findCompositor(_gpu);
+        if (!_ws)
+            _ws = findCompositor(IO_OBJECT_NULL);
         _ns = workNs(_ws);
         _stamp = CACurrentMediaTime();
     }

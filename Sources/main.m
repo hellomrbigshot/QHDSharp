@@ -38,13 +38,13 @@ static void layoutChanged(CGDirectDisplayID display, CGDisplayChangeSummaryFlags
 }
 - (void)updateText:(NSString *)status {
     BOOL on = self.panel != nil;
-    NSString *tip = [NSString stringWithFormat:@"HiDPI Edge · %@", status];
+    NSString *tip = [NSString stringWithFormat:@"QHDSharp · %@", status];
     self.item.button.toolTip = tip;
     NSImage *glyph = [NSImage imageWithSystemSymbolName:(on ? @"text.viewfinder" : @"pause.circle")
                                accessibilityDescription:tip];
     glyph.template = YES;
     self.item.button.image = glyph;
-    self.item.button.title = glyph ? @"" : @"Edge";
+    self.item.button.title = glyph ? @"" : @"QHDSharp";
     self.statusLine.title = status;
     self.toggle.title = self.paused ? Tr(@"resume") : Tr(@"pause");
 }
@@ -103,7 +103,7 @@ static void layoutChanged(CGDirectDisplayID display, CGDisplayChangeSummaryFlags
         }
         self.statusLine.title = self.activeTitle;
     }
-    self.item.button.toolTip = [@"HiDPI Edge · " stringByAppendingString:self.statusLine.title];
+    self.item.button.toolTip = [@"QHDSharp · " stringByAppendingString:self.statusLine.title];
 }
 - (void)hide {
     [self.timer invalidate];
@@ -145,7 +145,7 @@ static void layoutChanged(CGDirectDisplayID display, CGDisplayChangeSummaryFlags
             if (!hasQHDPanel(d))
                 continue;
             ++detected;
-            if ([displayKey(d) isEqualToString:self.preferredKey])
+            if (self.preferredKey.length && [displayKey(d) isEqualToString:self.preferredKey])
                 matched = YES;
         }
         if (self.preferredKey.length && !matched)
@@ -331,11 +331,11 @@ static void layoutChanged(CGDirectDisplayID display, CGDisplayChangeSummaryFlags
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     self.preferredKey = [NSUserDefaults.standardUserDefaults stringForKey:preferredDisplay];
     self.item = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"HiDPI Edge"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"QHDSharp"];
     menu.autoenablesItems = NO;
     menu.delegate = self;
     self.item.menu = menu;
-    [self entry:@"HiDPI Edge" action:nil];
+    [self entry:@"QHDSharp" action:nil];
     self.statusLine = [self entry:Tr(@"checking") action:nil];
     [menu addItem:NSMenuItem.separatorItem];
     self.displays = [self entry:Tr(@"displays") action:nil];

@@ -125,7 +125,8 @@ static NSScreen *targetScreen(NSString *preferred) {
     NSMutableArray<NSString *> *keys = [NSMutableArray array];
     for (NSUInteger i = 0; i < count; i++) {
         items[i] = describeDisplay(screens[i]);
-        [keys addObject:items[i].qhd ? (displayKey(items[i].identifier) ?: @"") : @""];
+        [keys addObject:preferred.length && items[i].qhd ? (displayKey(items[i].identifier) ?: @"")
+                                                         : @""];
     }
     NSInteger index = chooseTarget(items, keys, preferred);
     return index == NSNotFound ? nil : screens[index];

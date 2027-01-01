@@ -1,0 +1,36 @@
+name: Display compatibility · 显示器兼容性
+description: Share a working configuration or report a problem. 反馈兼容情况或显示异常。
+title: "[Display] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Omit names, serial numbers, UUIDs, screenshots of personal content and full system logs.
+        反馈内容将公开，请勿提交姓名、序列号、UUID、私人桌面截图和完整系统日志。
+  - type: input
+    id: environment
+    attributes:
+      label: macOS version and chip · 系统版本和芯片
+      placeholder: macOS 27.x, Apple silicon
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: Displays, connection and mode · 屏幕、连接方式和模式
+      placeholder: QHD at 1920 × 1080 HiDPI over USB-C, 4K over HDMI, extended desktop
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked or went wrong? · 实际效果和遇到的问题
+      description: Include relevant steps such as scrolling, unplugging or waking. 可描述滚动、拔插、唤醒等步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: inspect
+    attributes:
+      label: Optional make inspect output · 可选的只读检测结果
+      description: Review the output for personal information before posting. 提交前请先检查是否包含个人信息。
+      render: text

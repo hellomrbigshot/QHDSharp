@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>HiDPI Edge</string>
+	<string>QHDSharp</string>
 	<key>CFBundleExecutable</key>
-	<string>HiDPIEdge</string>
+	<string>QHDSharp</string>
 	<key>CFBundleIconFile</key>
-	<string>Edge.icns</string>
+	<string>QHDSharp.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.hidpiedge.app</string>
+	<string>org.qhdsharp.app</string>
 	<key>CFBundleName</key>
-	<string>HiDPI Edge</string>
+	<string>QHDSharp</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

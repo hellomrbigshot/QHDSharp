@@ -1,0 +1,7 @@
+file,filter,lightbg_zh_pct,lightbg_en_pct,darkbg_zh_pct,darkbg_en_pct,all_edges_pct,edge_pairs,step_halo_dn,extra_halo_dn,max_patch_delta_dn
+"sources/base.png",lanczos,0.000,0.000,0.000,0.000,0.000,42239,1,0,0
+"sources/base.png",area,0.000,0.000,0.000,0.000,0.000,41986,0,0,0
+"sources/legacy.png",lanczos,1.724,0.991,1.667,0.900,1.435,42239,1,0,1
+"sources/legacy.png",area,2.608,1.833,2.545,1.630,2.278,41986,4,4,1
+"sources/final.png",lanczos,2.454,1.411,2.508,1.342,2.097,42239,1,0,1
+"sources/final.png",area,3.971,2.698,3.947,2.485,3.476,41986,7,7,1

@@ -7,10 +7,10 @@ typedef struct CAColorMatrix {
     float m11, m12, m13, m14, m15, m21, m22, m23, m24, m25, m31, m32, m33, m34, m35, m41, m42, m43, m44,
         m45;
 } Matrix;
-@interface NSValue (EdgeMatrix)
+@interface NSValue (QHDSharpMatrix)
 + (instancetype)valueWithCAColorMatrix:(Matrix)m;
 @end
-@interface NSObject (EdgeTypes)
+@interface NSObject (QHDSharpTypes)
 + (instancetype)filterWithType:(NSString *)name;
 
 @end
@@ -51,10 +51,15 @@ static BOOL supportsEffect(void) {
         ![NSClassFromString(@"CAFilter") respondsToSelector:@selector(filterWithType:)] ||
         ![back instancesRespondToSelector:NSSelectorFromString(@"setWindowServerAware:")] ||
         ![back instancesRespondToSelector:NSSelectorFromString(@"setScale:")] ||
+        ![back instancesRespondToSelector:NSSelectorFromString(@"setReducesCaptureBitDepth:")] ||
+        ![back instancesRespondToSelector:NSSelectorFromString(@"setGroupName:")] ||
         ![NSWindow instancesRespondToSelector:@selector(_setShouldAutoFlattenLayerTree:)] ||
         ![NSWindow instancesRespondToSelector:@selector(setCanHostLayersInWindowServer:)])
         return NO;
-    return tone(1, 0) != nil && soften(.30) != nil;
+    // Probe the KVC properties on a detached layer before showing any panel.
+    id matrix = tone(1, 0);
+    id blur = soften(.30);
+    return matrix && blur && sampleLayer(CGRectMake(0, 0, 16, 16), .5, YES, @[ blur, matrix ]) != nil;
 }
 @interface NSWindow (BackingControl)
 - (void)_setShouldAutoFlattenLayerTree:(BOOL)b;

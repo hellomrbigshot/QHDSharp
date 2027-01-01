@@ -1,4 +1,4 @@
-# How HiDPI Edge works
+# How QHDSharp works
 
 [English overview](../README.md) · [简体中文](../README.zh-CN.md)
 

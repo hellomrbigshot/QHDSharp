@@ -11,7 +11,7 @@
 "approval" = "在系统设置中允许登录项…";
 "login" = "登录时启动";
 "checking" = "正在检查显示器";
-"quit" = "退出 HiDPI Edge";
+"quit" = "退出 QHDSharp";
 "active" = "正在增强 %@ · %d × %d HiDPI";
 "automatic" = "自动选择唯一的 2K 屏";
 "displayName" = "%lu. %@  (x %d, y %d)";

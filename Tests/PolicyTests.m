@@ -225,6 +225,43 @@ static void testMissingCounters(void) {
     CHECK(allowEffect(&g, 11.25, NO));
 }
 
+static void testInterruptedSamples(void) {
+    ActivityGate g = {0};
+    // Loss of both counters breaks a busy streak without disabling monitoring.
+    observePressure(&g, 1, .3, .9);
+    observePressure(&g, 1.25, -1, -1);
+    observePressure(&g, 1.5, .3, .9);
+    CHECK(allowEffect(&g, 1.5, NO));
+    observePressure(&g, 1.75, .3, .9);
+    CHECK(!allowEffect(&g, 1.75, NO));
+
+    // A short gap cannot count toward recovery, even after cooldown.
+    observePressure(&g, 2, .05, .2);
+    observePressure(&g, 2.25, .05, .2);
+    observePressure(&g, 2.5, -1, -1);
+    observePressure(&g, 2.75, .05, .2);
+    CHECK(!allowEffect(&g, 2.75, NO));
+    observePressure(&g, 3, .05, .2);
+    CHECK(!allowEffect(&g, 3, NO));
+    observePressure(&g, 3.25, .05, .2);
+    CHECK(allowEffect(&g, 3.25, NO));
+
+    // A delayed timer can still report device utilization. It starts a new streak.
+    observePressure(&g, 4, -1, .9);
+    observePressure(&g, 5.5, -1, .9);
+    CHECK(allowEffect(&g, 5.5, NO));
+    observePressure(&g, 5.75, -1, .9);
+    CHECK(!allowEffect(&g, 5.75, NO));
+    observePressure(&g, 6, -1, .2);
+    observePressure(&g, 6.25, -1, .2);
+    observePressure(&g, 8, -1, .2);
+    CHECK(!allowEffect(&g, 8, NO));
+    observePressure(&g, 8.25, -1, .2);
+    CHECK(!allowEffect(&g, 8.25, NO));
+    observePressure(&g, 8.5, -1, .2);
+    CHECK(allowEffect(&g, 8.5, NO));
+}
+
 static void testCooldownBackoff(void) {
     ActivityGate g = {0};
     const double delays[] = {.7, 2.5, 5, 10, 12, 12};
@@ -259,6 +296,7 @@ int main(void) {
         testMotionDelay();
         testPressureThresholds();
         testMissingCounters();
+        testInterruptedSamples();
         testCooldownBackoff();
         printf("%u policy checks, %u failures\n", checks, failures);
         return failures ? 1 : 0;

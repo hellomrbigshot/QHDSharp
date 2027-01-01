@@ -13,12 +13,17 @@ typedef struct {
     BOOL pressure;
 } ActivityGate;
 static void observePressure(ActivityGate *g, double now, double ws, double device) {
-    // Ignore missing counters, resets, and discontinuities at sleep/wake.
-    if (ws < 0 && device < 0) {
-        if (now - g->lastPressureAt > 2.) {
+    // Missing readings or a late timer break consecutive samples. Match
+    // the 1.5 s validity window for the compositor delta in MotionWatch.
+    const BOOL missing = ws < 0 && device < 0;
+    const double gap = now - g->lastPressureAt;
+    if (missing || gap >= 1.5) {
+        g->busySamples = 0;
+        g->calmSamples = 0;
+    }
+    if (missing) {
+        if (gap > 2.) {
             g->pressure = NO;
-            g->busySamples = 0;
-            g->calmSamples = 0;
             g->busyUntil = 0;
         }
         return;

@@ -1,4 +1,4 @@
-APP := build/HiDPI Edge.app
+APP := build/QHDSharp.app
 CFLAGS := -O2 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function \
           -fobjc-arc -arch arm64 -mmacosx-version-min=27.0 -ISources
 FRAMEWORKS := -framework AppKit -framework QuartzCore -framework IOKit
@@ -8,7 +8,7 @@ FRAMEWORKS := -framework AppKit -framework QuartzCore -framework IOKit
 build:
 	@mkdir -p "build"
 	xcrun clang $(CFLAGS) Sources/main.m Sources/MotionWatch.m $(FRAMEWORKS) \
-		-framework ServiceManagement -o build/HiDPIEdge
+		-framework ServiceManagement -o build/QHDSharp
 	@sh Scripts/bundle.sh
 
 check: build test
@@ -24,12 +24,12 @@ run: build
 	open "$(APP)"
 
 package: check
-	ditto -c -k --keepParent --noextattr --noqtn "$(APP)" build/HiDPI-Edge-macOS-arm64.zip
+	ditto -c -k --keepParent --noextattr --noqtn "$(APP)" build/QHDSharp-macOS-arm64.zip
 
 scores:
 	@mkdir -p "build"
 	xcrun swiftc -O docs/comparison/score.swift -o build/Score
-	cd docs/comparison && ../../build/Score sources/base.png sources/final.png
+	cd docs/comparison && ../../build/Score sources/base.png sources/legacy.png sources/final.png
 
 inspect:
 	@mkdir -p "build"
