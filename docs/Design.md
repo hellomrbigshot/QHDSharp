@@ -36,8 +36,10 @@ These heuristics do not identify every animation or video. The filter can still 
 | --- | --- |
 | `make check` | Local build, signature, resource lint and deterministic policy tests |
 | `make inspect` | Read-only hardware and layer API checks on the current Mac |
-| `make scores` | Offline edge measurements on [two fixed charts](comparison/README.md) |
+| `make scores` | Offline edge measurements on [three fixed charts](comparison/README.md) |
 | `make package` | Locally signed app ZIP in the ignored build directory |
+| `make dmg` | [Ad hoc disk image and SHA-256 checksum](Distribution.md) |
+| `make notarized-dmg` | Developer ID build, requires signing and notarization credentials |
 
 The GitHub workflow runs `make check` without opening a desktop panel. The [policy tests](../Tests/PolicyTests.m) use synthetic screen layouts, event positions and GPU samples. They cover matching QHD and 4K drawing sizes, screen order, layout changes, missing or duplicate identities, motion and pressure recovery. They cannot verify optical sharpness or hardware behavior.
 

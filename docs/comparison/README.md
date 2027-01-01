@@ -1,49 +1,54 @@
-# How much sharper, at what GPU cost?
+# A closer look at one character on a 1440p monitor
 
-[简体中文](README.zh-CN.md) · [Back to QHDSharp](../../README.md) · [Filter design](../Design.md)
+[简体中文](README.zh-CN.md) · [Back to QHDSharp](../../README.md)
 
-The adaptive prototype added a little contrast to stationary text. In a separate GPU test, it cost about **13% more than leaving sharpening off** and used **60% less GPU time than the earlier always-on prototype**. This is a small controlled comparison on one Apple M6 Mac. It does not predict desktop GPU utilization, battery life or frame rate.
+At 2560 × 1440 I kept leaning toward the screen. Switching to “looks like 1920 × 1080” fixed the size, but the strokes in small Chinese text seemed to run together. I wanted to keep the larger type and get a little of that white space back.
 
-## What changed on screen?
+Look for 目 in the second line on white. It looks a bit like a ladder. The change is subtle, and even harder to spot in the word Finder and the digits next to it.
 
-<img src="comparison.png" width="896" alt="Simulated downscaling of the same 13 pt and 11 pt text with sharpening off and on.">
+<img src="comparison.png" width="896" alt="The same 13 pt and 11 pt type with sharpening off on the left and on at the right.">
 
-Read the small Latin digits and the gaps in the Chinese characters. Browser zoom changes the appearance. Compare the [original](sources/base.png), [older filter](sources/legacy.png) and [adaptive filter at rest](sources/final.png) at their original dimensions.
+Here’s that 11 pt character enlarged one pixel at a time. The orange square sits in the middle of the first crossbar. The blue square is the pixel just below it.
 
-| Measured on the test chart | Off | Legacy always-on | Adaptive at rest |
+<img src="glyph.svg" width="792" alt="The crossbar stays at gray level 20 while the pixel below it goes from 231 to 243.">
+
+On a scale from 0 for black to 255 for white, the crossbar stayed at 20. **The gap got brighter**, going from 231 to 243. Across the white part of this chart, edge contrast rose 2.45% for Chinese text and 1.41% for Latin letters and numbers.
+
+There’s a reason to stop there. In a second downsampling test, the filter already overshot a gray step by seven levels. That can look like a faint rim along an edge. For photo work, use Pause in the menu bar.
+
+## Why sharpening stops when you scroll
+
+The first prototype sharpened every frame. I switched it on and off and took [28 GPU readings per setting](early-prototype.csv). Average device utilization went from 21.6% to 43.1%. Other apps were running, too. To find out where the time went, I replayed the same scroll and window drag with three different setups.
+
+<img src="gpu.svg" width="792" alt="Mean GPU time in an offscreen replay. Off 219.62 ms, always on 622.44 ms, adaptive 248.13 ms.">
+
+| GPU time in one replay | Off | Original, always on | Adaptive |
 | --- | ---: | ---: | ---: |
-| Text edge contrast gain · Lanczos | baseline | +1.435% | +2.097% |
-| Text edge contrast gain · area average | baseline | +2.278% | +3.476% |
-| Extra gray step overshoot · Lanczos | 0 | 0 | 0 |
-| Extra gray step overshoot · area average | 0 | 4 | 7 |
-| Largest flat patch shift · either simulation | 0 | 1 | 1 |
+| Idle with blinking caret | 1.16 ms | 1.88 ms | 1.63 ms |
+| Scroll | 144.05 ms | 499.04 ms | 157.93 ms |
+| Window drag | 71.73 ms | 117.79 ms | 76.94 ms |
+| Two pauses | 2.67 ms | 3.73 ms | 11.64 ms |
+| **Total** | **219.62 ms** | **622.44 ms** | **248.13 ms** |
 
-The last three rows use 8-bit gray levels. The stronger filter can add halos. The real display may use another resampling kernel. These measurements describe digital edge contrast on this pattern. They cannot tell us how much sharper text looks to a person.
+Scrolling alone went from 499 to 158 ms. The tradeoff shows up in the last two pauses. Bringing the filter back takes a redraw, which cost about 9 ms extra over those two pauses compared with leaving it off. Today the text sharpens roughly half a second after you stop scrolling. It can take longer if the GPU is busy.
 
-The three synthetic AppKit charts were captured at 1440 × 960 with 2× backing. We reduced them to 960 × 640 in sRGB to simulate the ratio from 3840 × 2160 to 2560 × 1440. The preview uses Lanczos and repeats each sample in a 2 × 2 block. The script measures Chinese and Latin text at 11, 13, 15 and 17 pt on dark and light backgrounds. It selects adjacent pixel pairs with baseline differences of at least 40/255, then compares summed contrast in the original direction. The same pairs are used for every variant of a given filter.
+Over the whole replay, adaptive sharpening used about 60% less GPU time than the original and 13% more than leaving it off. Those milliseconds belong to one process rendering offscreen. **We still don’t know what the new version will cost on your desktop.** The 21.6% and 43.1% readings came from the original prototype only.
 
-## Where the GPU time went
+<details>
+<summary>Test setup, source charts and commands</summary>
 
-<img src="gpu.svg" width="896" alt="Mean offscreen GPU time in milliseconds. Off 219.62, legacy 622.44, adaptive 248.13.">
+The tests ran on one Apple M6 Mac. The [unfiltered](sources/base.png), [original](sources/legacy.png) and [adaptive at rest](sources/final.png) charts are synthetic AppKit text, not photographs of a monitor. The preview uses Lanczos to reduce each 1440 × 960 chart to 960 × 640, matching the ratio from 3840 × 2160 to 2560 × 1440. The two samples in the close-up are at (118, 303) and (118, 304) from the top left.
 
-| Scene · mean GPU time in ms | Off | Legacy always-on | Adaptive |
+The [scoring script](score.swift) selects adjacent pixel pairs in the unfiltered image with a difference of at least 40 gray levels. It compares summed contrast along the original direction at those same locations. The overall figures cover 11, 13, 15 and 17 pt text on black and white. These are two simulations. A monitor may use another filter.
+
+| [Text edge contrast gain](scores.csv) | Original | Adaptive at rest | Extra overshoot with adaptive |
 | --- | ---: | ---: | ---: |
-| Idle with blinking caret | 1.16 | 1.88 | 1.63 |
-| Scrolling | 144.05 | 499.04 | 157.93 |
-| Dragging a window | 71.73 | 117.79 | 76.94 |
-| Two rests including filter recovery | 2.67 | 3.73 | 11.64 |
-| **Full replay** | **219.62** | **622.44** | **248.13** |
-| Range over three runs | 211.05–225.71 | 534.50–674.69 | 241.75–252.53 |
+| Lanczos | 1.44% | 2.10% | 0 levels |
+| Area average | 2.28% | 3.48% | 7 levels |
 
-The adaptive version uses a different two-layer filter and hides it during motion. Both changes contribute to the result. The effect remained active for the first 9 of 120 frames in each motion segment. Turning it back on required extra rendering during the rests.
+The replay rendered a 3840 × 2160 Metal texture. After 15 warm-up frames, it ran five phases of 120 logical frames each, in the order idle, scroll, rest, drag, rest. Synthetic motion flags triggered the pause. The first 9 frames of each motion segment still had sharpening. Both the filter and the pause policy changed between prototypes. Full replay ranges over three runs each were 211–226, 535–675 and 242–253 ms respectively. The table uses unrounded data for its totals.
 
-Each configuration ran three times. After 15 warm-up frames, an offscreen Core Animation renderer drew a 3840 × 2160 Metal texture for five phases of 120 logical frames each. The sequence was idle, scroll, rest, drag, rest. Synthetic motion flags drove the pause policy. Unchanged frames skipped drawing. We summed Metal GPU time for the test process, including counter updates on unchanged frames. Totals use unrounded values. No real desktop gestures were generated.
-
-The results come from the single-display prototypes that informed QHDSharp. They omit other WindowServer work and the overhead of monitoring a live desktop. Multi-display performance remains unmeasured.
-
-## Check the numbers
-
-From the repository root on macOS, run the following commands.
+From the repository root, the first two commands rebuild the text examples and rescore the charts. The third summarizes [45 recorded scene totals](gpu.csv) without rerunning the workload.
 
 ```sh
 swift docs/comparison/rebuild.swift
@@ -51,4 +56,4 @@ make scores
 python3 docs/comparison/summarize.py
 ```
 
-The first two commands rebuild the preview and recompute [chart scores](scores.csv) from the bundled images. System fonts and Core Image versions can affect the results. The last command validates and summarizes [45 recorded scene totals](gpu.csv) with Python 3. It does not rerun the original GPU workload.
+</details>

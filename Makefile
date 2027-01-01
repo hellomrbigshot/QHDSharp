@@ -35,3 +35,11 @@ inspect:
 	@mkdir -p "build"
 	@xcrun clang $(CFLAGS) Scripts/Inspect.m $(FRAMEWORKS) -o build/Inspect
 	@./build/Inspect
+
+.PHONY: dmg notarized-dmg
+
+dmg: check
+	bash Scripts/dmg.sh adhoc
+
+notarized-dmg: check
+	bash Scripts/dmg.sh notarized

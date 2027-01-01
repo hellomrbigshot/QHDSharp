@@ -108,3 +108,49 @@ let file = folder.appendingPathComponent("comparison.png")
 let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil)!
 CGImageDestinationAddImage(out, ctx.makeImage()!, nil)
 precondition(CGImageDestinationFinalize(out))
+
+// Pixel diagram of the 11 pt 目 on white. Use the same samples as the preview.
+// Gray levels come from the red channel of this neutral sRGB chart.
+func writeGlyphDiagram() throws {
+  var xml = """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 792 324" width="792" height="324">
+    <title>11 pt 目 before and after sharpening, with two 8-bit gray values marked</title>
+    <rect width="792" height="324" rx="12" fill="#f5f6f7"/>
+    <path d="M396 20V304" stroke="#d7dce0"/>
+    <g fill="#192635" font-family="Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="bold">
+    """
+  for (column, image) in ["base", "final"].enumerated() {
+    let pixels = downsample(image)
+    let origin = 32 + column * 396
+    let heading = column == 0 ? "HiDPI" : "QHDSharp"
+    xml += "\n<text x=\"\(origin)\" y=\"33\">\(heading)</text>\n"
+    xml += "<g shape-rendering=\"crispEdges\">\n"
+    for row in 0..<17 {
+      for col in 0..<14 {
+        let value = pixels[((297 + row) * 960 + 112 + col) * 4]
+        let x = origin + col * 15
+        let y = 49 + row * 15
+        let color = String(format: "#%02x%02x%02x", value, value, value)
+        xml += "<rect x=\"\(x)\" y=\"\(y)\" width=\"15\" height=\"15\" fill=\"\(color)\"/>\n"
+      }
+    }
+    xml += "</g>\n"
+    for index in 0...1 {
+      let value = pixels[((303 + index) * 960 + 118) * 4]
+      let color = index == 0 ? "#b64510" : "#0c638b"
+      let y = 139 + index * 15
+      let end = 122 + index * 64
+      let line =
+        "M\(origin + 105) \(y + 7) H\(origin + 215) L\(origin + 238) \(end) H\(origin + 257)"
+      xml += """
+        <rect x="\(origin + 90)" y="\(y)" width="15" height="15" fill="none" stroke="\(color)" stroke-width="2"/>
+        <path d="\(line)" fill="none" stroke="#fff" stroke-width="4"/>
+        <path d="\(line)" fill="none" stroke="\(color)" stroke-width="2"/>
+        <text x="\(origin + 266)" y="\(end + 7)" fill="\(color)" font-size="23">\(value)</text>
+        """
+    }
+  }
+  xml += "\n</g>\n</svg>\n"
+  try xml.write(to: folder.appendingPathComponent("glyph.svg"), atomically: true, encoding: .utf8)
+}
+try writeGlyphDiagram()

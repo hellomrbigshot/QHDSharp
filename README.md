@@ -1,20 +1,22 @@
 # QHDSharp
 
-**HiDPI sharpening for external 1440p displays on macOS**
+A menu bar app for **external 1440p monitors** on Apple silicon Macs running macOS 27. It gently sharpens small type at your current HiDPI setting. It pauses while you scroll or drag a window and leaves a second 4K screen alone.
 
-[简体中文](README.zh-CN.md) · [Build](#build-and-try) · [Before and after](docs/comparison/README.md) · [Design](docs/Design.md) · [MITNC-1.0](LICENSE)
+**[Download v0.1.0 for Mac](https://github.com/hellomrbigshot/QHDSharp/releases/download/v0.1.0/QHDSharp-0.1.0-macOS-arm64-adhoc.dmg)** · [Checksums and notes](https://github.com/hellomrbigshot/QHDSharp/releases/tag/v0.1.0) · [简体中文](README.zh-CN.md) · [Build from source](#build-and-try)
 
-**Like the size of 1080p HiDPI on your 1440p monitor, but find the text a little soft?** QHDSharp sharpens text and icons while you read. It keeps the UI the same size and pauses when you scroll, drag a window or put the GPU under sustained load. A second 4K screen keeps its original output.
+The app has an ad hoc signature. It has no Apple Developer ID signature or notarization, so macOS may block the first launch. [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
-**Experimental · Apple silicon · macOS 27 only**
+1. Open the DMG and drag **QHDSharp** to **Applications**.
+2. Eject the disk image. Quit any other desktop sharpening overlay, then open QHDSharp from Applications.
+3. Look for the viewfinder icon in the menu bar. Use **Pause** on a page of small text to compare. The app has no Dock icon.
 
-Requires an existing scaled HiDPI mode. Uses private compositor APIs that may change with system updates.
+<img src="docs/comparison/comparison.png" width="896" alt="The same small text before and after sharpening on light and dark backgrounds.">
 
-<img src="docs/comparison/comparison.png" width="896" alt="Before and after downscaling the same 13 pt and 11 pt Chinese and Latin text on white and black backgrounds.">
-
-The difference is subtle. In this simulated downscale, stationary text gained **2.1% edge contrast** with Lanczos. A separate synthetic replay measured **13% more GPU time than leaving sharpening off**. [See the charts, tradeoffs and test data](docs/comparison/README.md).
+[Why we zoomed in on one character, and what scrolling costs](docs/comparison/README.md) · [How the filter works](docs/Design.md)
 
 ## Is my display eligible?
+
+The app needs a working scaled HiDPI mode. It uses private compositor APIs that may change with system updates.
 
 A common setup uses **1920 × 1080 points** on a QHD panel. macOS draws 3840 × 2160 pixels before reducing that image to 2560 × 1440. This app adds a little edge contrast before that reduction. The system still performs the reduction. Native fractional rendering and new HiDPI modes are outside this project.
 
@@ -59,7 +61,7 @@ To remove the app, first select **Target Display → Automatic** to clear any sa
 
 ## Help test another display
 
-[Share a compatibility result](https://github.com/hellomrbigshot/QHDSharp/issues/new?template=display.yml) if you try another monitor or dock. A report from a physical QHD + 4K setup would be especially useful. If this helps your reading setup, a star makes it easier to find again.
+[Share a compatibility result](https://github.com/hellomrbigshot/QHDSharp/issues/new?template=display.yml) if you try another monitor or dock. A report from a physical QHD + 4K setup would be especially useful.
 
 ## License
 
