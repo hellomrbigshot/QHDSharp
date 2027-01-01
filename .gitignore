@@ -1,0 +1,9 @@
+/build/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.dSYM/
+*.swp
+.env
+.idea/
+.vscode/
