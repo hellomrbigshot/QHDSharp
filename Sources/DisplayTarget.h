@@ -7,14 +7,30 @@
 // A native 4K panel can expose the exact same point and pixel modes as a
 // downsampled QHD panel. Resolve the physical device first. Fail closed when
 // the driver does not supply the panel dimensions.
-static BOOL isQHD(NSDictionary *a) {
-    return [a isKindOfClass:NSDictionary.class] && [a[@"NativeFormatHorizontalPixels"] isEqual:@2560] &&
-           [a[@"NativeFormatVerticalPixels"] isEqual:@1440];
+typedef enum {
+    PanelUnknown,
+    PanelOffline,
+    PanelBuiltIn,
+    PanelOther,
+    PanelQHD,
+} PanelKind;
+
+static PanelKind classifyPanel(NSDictionary *attrs) {
+    if (![attrs isKindOfClass:NSDictionary.class])
+        return PanelUnknown;
+    NSNumber *width = attrs[@"NativeFormatHorizontalPixels"];
+    NSNumber *height = attrs[@"NativeFormatVerticalPixels"];
+    if (![width isKindOfClass:NSNumber.class] || ![height isKindOfClass:NSNumber.class] ||
+        !(width.doubleValue > 0 && height.doubleValue > 0))
+        return PanelUnknown;
+    return [width isEqual:@2560] && [height isEqual:@1440] ? PanelQHD : PanelOther;
 }
 
-static BOOL hasQHDPanel(CGDirectDisplayID d) {
-    if (!d || !CGDisplayIsOnline(d) || CGDisplayIsBuiltin(d))
-        return NO;
+static PanelKind panelKind(CGDirectDisplayID d) {
+    if (!d || !CGDisplayIsOnline(d))
+        return PanelOffline;
+    if (CGDisplayIsBuiltin(d))
+        return PanelBuiltIn;
     typedef CFDictionaryRef (*DisplayInfo)(CGDirectDisplayID);
     static DisplayInfo copyInfo;
     static dispatch_once_t once;
@@ -25,27 +41,30 @@ static BOOL hasQHDPanel(CGDirectDisplayID d) {
           copyInfo = (DisplayInfo)dlsym(h, "CoreDisplay_DisplayCreateInfoDictionary");
     });
     if (!copyInfo)
-        return NO;
+        return PanelUnknown;
     NSDictionary *entry = CFBridgingRelease(copyInfo(d));
     if (![entry isKindOfClass:NSDictionary.class])
-        return NO;
+        return PanelUnknown;
     NSString *path = entry[@"IODisplayLocation"];
     if (![path isKindOfClass:NSString.class] || !path.length)
-        return NO;
+        return PanelUnknown;
     io_registry_entry_t node =
         IORegistryEntryCopyFromPath(kIOMainPortDefault, (__bridge CFStringRef)path);
     if (!node)
-        return NO;
+        return PanelUnknown;
     NSDictionary *attrs = CFBridgingRelease(
         IORegistryEntryCreateCFProperty(node, CFSTR("DisplayAttributes"), kCFAllocatorDefault, 0));
     IOObjectRelease(node);
-    return isQHD(attrs);
+    return classifyPanel(attrs);
 }
+
+static BOOL hasQHDPanel(CGDirectDisplayID d) { return panelKind(d) == PanelQHD; }
 
 typedef struct {
     CGDirectDisplayID identifier;
     NSRect frame;
-    BOOL qhd, active, mirrored;
+    PanelKind panel;
+    BOOL active, asleep, mirrored;
     CGFloat rotation, scale;
     size_t width, height, pixelWidth, pixelHeight;
 } OutputInfo;
@@ -68,10 +87,11 @@ static OutputInfo describeDisplay(NSScreen *screen) {
     OutputInfo item = {.identifier = d,
                        .frame = screen.frame,
                        .scale = screen.backingScaleFactor,
-                       .qhd = hasQHDPanel(d)};
-    if (!item.qhd)
+                       .panel = panelKind(d)};
+    if (item.panel != PanelQHD)
         return item;
-    item.active = CGDisplayIsActive(d) && !CGDisplayIsAsleep(d);
+    item.active = CGDisplayIsActive(d);
+    item.asleep = CGDisplayIsAsleep(d);
     item.mirrored = CGDisplayIsInMirrorSet(d) || CGDisplayMirrorsDisplay(d) != kCGNullDirectDisplay;
     item.rotation = CGDisplayRotation(d);
     CGDisplayModeRef m = CGDisplayCopyDisplayMode(d);
@@ -85,21 +105,50 @@ static OutputInfo describeDisplay(NSScreen *screen) {
     return item;
 }
 
-static BOOL eligible(OutputInfo s) {
-    // Require downsampling from a 2x 16:9 drawing surface. Other modes may
-    // already map pixels directly, or use an untested resampling ratio.
-    return s.qhd && s.identifier && s.active && !s.mirrored && s.rotation == 0 && s.scale == 2 &&
-           s.width > 1280 && s.width < 2560 && s.height > 720 && s.height < 1440 &&
-           s.width * 9 == s.height * 16 && s.pixelWidth == 2 * s.width &&
-           s.pixelHeight == 2 * s.height && NSEqualSizes(s.frame.size, NSMakeSize(s.width, s.height));
+typedef enum {
+    ModeOK,
+    ModeInactive,
+    ModeMirrored,
+    ModeRotated,
+    ModeUnavailable,
+    ModeNot2x,
+    ModeSize,
+    ModeAspect,
+    ModeFrame,
+} ModeIssue;
+
+// Keep the app and the read-only inspector on the same policy. Return the
+// first failed check, starting with issues that can affect mode reporting.
+static ModeIssue modeIssue(OutputInfo s) {
+    if (!s.identifier || !s.active || s.asleep)
+        return ModeInactive;
+    if (s.mirrored)
+        return ModeMirrored;
+    if (s.rotation != 0)
+        return ModeRotated;
+    if (!s.width || !s.height || !s.pixelWidth || !s.pixelHeight)
+        return ModeUnavailable;
+    if (s.scale != 2)
+        return ModeNot2x;
+    if (s.width <= 1280 || s.width >= 2560 || s.height <= 720 || s.height >= 1440)
+        return ModeSize;
+    if (s.width * 9 != s.height * 16)
+        return ModeAspect;
+    if (s.pixelWidth != 2 * s.width || s.pixelHeight != 2 * s.height)
+        return ModeNot2x;
+    if (!NSEqualSizes(s.frame.size, NSMakeSize(s.width, s.height)))
+        return ModeFrame;
+    return ModeOK;
 }
+
+static BOOL eligible(OutputInfo s) { return s.panel == PanelQHD && modeIssue(s) == ModeOK; }
 
 // Keys and frames follow the same NSScreen snapshot. Missing or ambiguous
 // preferences must not silently move the effect to a different monitor.
 static NSInteger chooseTarget(const OutputInfo *items, NSArray<NSString *> *keys, NSString *preferred) {
     NSInteger index = NSNotFound;
     for (NSUInteger i = 0; i < keys.count; i++) {
-        if (!items[i].qhd)
+        if (items[i].panel != PanelQHD)
             continue;
         if (preferred.length && ![keys[i] isEqualToString:preferred])
             continue;
@@ -116,19 +165,28 @@ static NSInteger chooseTarget(const OutputInfo *items, NSArray<NSString *> *keys
     return index;
 }
 
-static NSScreen *targetScreen(NSString *preferred) {
-    NSArray<NSScreen *> *screens = NSScreen.screens;
+enum { MaxDisplayCount = 32 };
+
+// Use one snapshot for both the decision and the rows printed by Inspect.
+static NSInteger resolveScreens(NSArray<NSScreen *> *screens, NSString *preferred,
+                                OutputInfo items[MaxDisplayCount]) {
     NSUInteger count = screens.count;
-    OutputInfo items[32];
-    if (!count || count > sizeof(items) / sizeof(*items))
-        return nil;
+    if (!count || count > MaxDisplayCount)
+        return NSNotFound;
     NSMutableArray<NSString *> *keys = [NSMutableArray array];
     for (NSUInteger i = 0; i < count; i++) {
         items[i] = describeDisplay(screens[i]);
-        [keys addObject:preferred.length && items[i].qhd ? (displayKey(items[i].identifier) ?: @"")
-                                                         : @""];
+        [keys addObject:preferred.length && items[i].panel == PanelQHD
+                            ? (displayKey(items[i].identifier) ?: @"")
+                            : @""];
     }
-    NSInteger index = chooseTarget(items, keys, preferred);
+    return chooseTarget(items, keys, preferred);
+}
+
+static NSScreen *targetScreen(NSString *preferred) {
+    NSArray<NSScreen *> *screens = NSScreen.screens;
+    OutputInfo items[MaxDisplayCount];
+    NSInteger index = resolveScreens(screens, preferred, items);
     return index == NSNotFound ? nil : screens[index];
 }
 

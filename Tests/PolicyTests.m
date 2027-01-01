@@ -23,7 +23,7 @@ static OutputInfo display(CGDirectDisplayID identifier, CGFloat x, CGFloat y, si
     return (OutputInfo){
         .identifier = identifier,
         .frame = NSMakeRect(x, y, width, height),
-        .qhd = YES,
+        .panel = PanelQHD,
         .active = YES,
         .scale = 2,
         .width = width,
@@ -36,18 +36,20 @@ static OutputInfo display(CGDirectDisplayID identifier, CGFloat x, CGFloat y, si
 static void testPhysicalDimensions(void) {
     NSString *width = @"NativeFormatHorizontalPixels";
     NSString *height = @"NativeFormatVerticalPixels";
-    CHECK(isQHD(@{width : @2560, height : @1440}));
-    CHECK(!isQHD(nil));
-    CHECK(!isQHD((id)NSNull.null));
-    CHECK(!isQHD(@{}));
-    CHECK(!isQHD(@{width : @2560}));
-    CHECK(!isQHD(@{height : @1440}));
-    CHECK(!isQHD(@{width : @"2560", height : @1440}));
-    CHECK(!isQHD(@{width : @2560, height : NSNull.null}));
-    CHECK(!isQHD(@{width : @3840, height : @2160}));
-    CHECK(!isQHD(@{width : @3440, height : @1440}));
-    CHECK(!isQHD(@{width : @2560, height : @1600}));
-    CHECK(!isQHD(@{width : @1440, height : @2560}));
+    CHECK(classifyPanel(@{width : @2560, height : @1440}) == PanelQHD);
+    CHECK(classifyPanel(nil) == PanelUnknown);
+    CHECK(classifyPanel((id)NSNull.null) == PanelUnknown);
+    CHECK(classifyPanel(@{}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @2560}) == PanelUnknown);
+    CHECK(classifyPanel(@{height : @1440}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @"2560", height : @1440}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @2560, height : NSNull.null}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @0, height : @1440}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @2560, height : @(-1)}) == PanelUnknown);
+    CHECK(classifyPanel(@{width : @3840, height : @2160}) == PanelOther);
+    CHECK(classifyPanel(@{width : @3440, height : @1440}) == PanelOther);
+    CHECK(classifyPanel(@{width : @2560, height : @1600}) == PanelOther);
+    CHECK(classifyPanel(@{width : @1440, height : @2560}) == PanelOther);
 }
 
 static void testEligibility(void) {
@@ -67,10 +69,19 @@ static void testEligibility(void) {
     invalid.identifier = 0;
     CHECK(!eligible(invalid));
     invalid = valid;
-    invalid.qhd = NO;
+    invalid.panel = PanelUnknown;
+    CHECK(!eligible(invalid));
+    invalid.panel = PanelOffline;
+    CHECK(!eligible(invalid));
+    invalid.panel = PanelBuiltIn;
+    CHECK(!eligible(invalid));
+    invalid.panel = PanelOther;
     CHECK(!eligible(invalid));
     invalid = valid;
     invalid.active = NO;
+    CHECK(!eligible(invalid));
+    invalid = valid;
+    invalid.asleep = YES;
     CHECK(!eligible(invalid));
     invalid = valid;
     invalid.mirrored = YES;
@@ -95,10 +106,45 @@ static void testEligibility(void) {
     CHECK(!eligible(invalid));
 }
 
+static void testModeReasons(void) {
+    CHECK(modeIssue(display(1, 0, 0, 1280, 720)) == ModeSize);
+    CHECK(modeIssue(display(1, 0, 0, 1296, 729)) == ModeOK);
+    CHECK(modeIssue(display(1, 0, 0, 2544, 1431)) == ModeOK);
+    CHECK(modeIssue(display(1, 0, 0, 2560, 1440)) == ModeSize);
+    CHECK(modeIssue(display(1, 0, 0, 1920, 720)) == ModeSize);
+    CHECK(modeIssue(display(1, 0, 0, 1920, 1440)) == ModeSize);
+    CHECK(modeIssue(display(1, 0, 0, 1920, 1079)) == ModeAspect);
+    CHECK(modeIssue(display(1, 0, 0, 0, 0)) == ModeUnavailable);
+
+    // A sleeping or mirrored display may also report missing dimensions.
+    // Address the first blocking condition before suggesting a mode change.
+    OutputInfo s = display(1, 0, 0, 1920, 1080);
+    s.asleep = YES;
+    s.mirrored = YES;
+    s.rotation = 90;
+    s.pixelHeight = 0;
+    s.scale = 1;
+    CHECK(modeIssue(s) == ModeInactive);
+    s.asleep = NO;
+    CHECK(modeIssue(s) == ModeMirrored);
+    s.mirrored = NO;
+    CHECK(modeIssue(s) == ModeRotated);
+    s.rotation = 0;
+    CHECK(modeIssue(s) == ModeUnavailable);
+    s.pixelHeight = 2160;
+    CHECK(modeIssue(s) == ModeNot2x);
+    s.scale = 2;
+    s.pixelWidth--;
+    CHECK(modeIssue(s) == ModeNot2x);
+    s.pixelWidth++;
+    s.frame.size.width++;
+    CHECK(modeIssue(s) == ModeFrame);
+}
+
 static void testMixedDisplays(void) {
     // Both panels draw at 3840 x 2160. Only the physical QHD panel qualifies.
     OutputInfo main = display(1, 0, 0, 1920, 1080);
-    main.qhd = NO;
+    main.panel = PanelOther;
     OutputInfo side = display(2, -1920, -200, 1920, 1080);
     OutputInfo pair[] = {main, side};
     CHECK(chooseTarget(NULL, @[], nil) == NSNotFound);
@@ -290,6 +336,7 @@ int main(void) {
     @autoreleasepool {
         testPhysicalDimensions();
         testEligibility();
+        testModeReasons();
         testMixedDisplays();
         testDisplayPreferences();
         testPlacementAndMotion();
