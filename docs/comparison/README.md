@@ -16,6 +16,8 @@ On a scale from 0 for black to 255 for white, the crossbar stayed at 20. **The g
 
 There’s a reason to stop there. In a second downsampling test, the filter already overshot a gray step by seven levels. That can look like a faint rim along an edge. For photo work, use Pause in the menu bar.
 
+**Try the comparison offline.** From the current checkout, run `make preview` and open `build/QHDSharp-preview.html` in a browser. Use the arrow keys to switch between the same pixels at the same position. The file works on its own, with no app installation or network connection.
+
 ## Why sharpening stops when you scroll
 
 The first prototype sharpened every frame. I switched it on and off and took [28 GPU readings per setting](early-prototype.csv). Average device utilization went from 21.6% to 43.1%. Other apps were running, too. To find out where the time went, I replayed the same scroll and window drag with three different setups.
@@ -57,3 +59,23 @@ python3 docs/comparison/summarize.py
 ```
 
 </details>
+
+## Run a fresh GPU replay
+
+Use the current source on an Apple silicon Mac running macOS 27 with the macOS 27 SDK and Python 3. The [replay tool](../../Scripts/Replay.m) renders the bundled test chart into an offscreen Metal texture. It needs no attached QHD panel. It does use the GPU for about a minute, so let other graphics work finish first.
+
+```sh
+make replay
+```
+
+The tool runs each configuration three times, rotating the order on each pass. It writes 45 scene totals to `build/replay.csv` after validation. Its only image input is [base.png](sources/base.png). It creates no windows, captures no desktop pixels and generates no input events. The adaptive pass uses the app’s current filter and motion delay with simulated input at a nominal 120 Hz. It leaves system load detection out of the experiment. The legacy pass uses the older filter and keeps it on.
+
+The original experiment sampled a cumulative counter every frame. This version takes the difference at scene boundaries. Both sum Metal time reported by the first GPU driver client matching the benchmark process, including synchronization work. The counter may omit work on other clients. The CSV’s `active_frames` counts logical ticks with sharpening enabled. Actual draw calls can be fewer when nothing changes. The numbers vary with hardware, driver, temperature, scheduling and background work. On a [second run of the published workload](replay-example.csv) on the same Mac, the means were 206.01 ms off, 663.01 ms always on and 247.81 ms adaptive. The overhead relative to off moved from 13% to 20%. Compare configurations **within the same run**.
+
+```sh
+python3 docs/comparison/summarize.py                       # original recording
+python3 docs/comparison/summarize.py docs/comparison/replay-example.csv
+python3 docs/comparison/summarize.py build/replay.csv      # your latest successful run
+```
+
+If the tool cannot access Metal, the layer APIs or per-process GPU counters, it stops. A failed run leaves any previous `build/replay.csv` in place. The two checked-in CSVs still work offline. The validator expects 120 active frames per scene for the legacy filter and 120, 9, 61, 9, 61 for the current adaptive schedule. Revisit those expectations if changing the motion policy.

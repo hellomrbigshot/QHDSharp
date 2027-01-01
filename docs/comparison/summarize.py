@@ -1,5 +1,6 @@
 """Summarize cumulative Metal GPU time from the bundled offscreen replay."""
 
+import argparse
 import csv
 from itertools import product
 from pathlib import Path
@@ -38,8 +39,8 @@ def read_data(path):
     return data
 
 
-def main():
-    data = read_data(Path(__file__).with_name("gpu.csv"))
+def main(path):
+    data = read_data(path)
 
     def times(variant, scenes):
         # Sum unrounded nanoseconds within each repetition before converting.
@@ -64,7 +65,10 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", nargs="?", type=Path, default=Path(__file__).with_name("gpu.csv"))
+    args = parser.parse_args()
     try:
-        main()
+        main(args.csv)
     except (ValueError, OSError, csv.Error) as error:
-        raise SystemExit(f"Cannot summarize gpu.csv: {error}") from error
+        raise SystemExit(f"Cannot summarize {args.csv}: {error}") from error

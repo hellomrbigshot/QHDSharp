@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QHDSharp · 1440p text comparison</title>
+<style>
+  :root {
+    --ink: #0f243a; --muted: #485d72; --paper: #f6f8fa; --surface: #fff;
+    --line: #d7dee6; --accent: #006658; --tint: #d8f6ec; --blue: #005bb8;
+    font: 16px/1.55 system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f0f5fc; --muted: #b0c0d2; --paper: #101720; --surface: #192430;
+      --line: #344254; --accent: #66efcf; --tint: #153e39; --blue: #85c4ff;
+    }
+  }
+  * { box-sizing: border-box }
+  body { margin: auto; max-width: 928px; padding: 20px; background: var(--paper); color: var(--ink) }
+  header, footer, fieldset, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+  header, footer { justify-content: space-between; padding: 10px 0 }
+  header { border-bottom: 1px solid var(--line) }
+  a { color: var(--blue); text-underline-offset: .2em }
+  button { color: inherit; padding: 8px 12px; background: none; font: inherit; border: 1px solid var(--line); border-radius: 8px }
+  button, label, input { cursor: pointer }
+  h1 { font-size: clamp(26px, 5vw, 42px); line-height: 1.16; letter-spacing: -.035em; margin: 32px 0 8px }
+  p, footer, legend { color: var(--muted); margin: 0 }
+  fieldset { border: 0; padding: 0; margin: 20px 0 14px; min-width: 0 }
+  legend { font-size: .875rem; padding: 0 0 6px }
+  label { display: flex; gap: 7px; align-items: center; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line) }
+  input { accent-color: var(--accent); margin: 0 }
+  label:has(:checked) { background: var(--tint); color: var(--accent); border-color: currentColor }
+  figure { margin: 0; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); overflow: hidden }
+  svg { display: block }
+  .sample { width: 100%; height: auto }
+  .detail { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; padding: 22px }
+  .detail svg { width: 156px; max-width: 100%; flex: none; border: 1px solid var(--line) }
+  .detail div { flex: 1 1 235px }
+  h2 { font-size: 1.2rem; margin: 0 0 5px }
+  output { font-variant-numeric: tabular-nums; color: var(--accent) }
+  #pixels { image-rendering: pixelated }
+  .enhanced use { transform: translateX(-880px) }
+  footer { font-size: .875rem; margin-top: 10px }
+  [lang=en] [lang=zh], [lang=zh] [lang=en] { display: none }
+  @media (max-width: 500px) {
+    body { padding: 14px }
+    .detail { gap: 12px; padding: 16px }
+    .detail svg { width: 112px }
+    fieldset { gap: 6px }
+    label { padding: 10px 8px; font-size: .9rem }
+  }
+</style>
+<header>
+  <strong>QHDSharp &nbsp; / &nbsp; 1440p</strong>
+  <button id="language" type="button"><span lang="en">简体中文</span><span lang="zh">English</span></button>
+</header>
+<main>
+  <h1><span lang="en">Look between the strokes.</span><span lang="zh">看一看「目」字的间隙</span></h1>
+  <p lang="en">Switch between two simulated outputs at the same position. Both use the same 13 pt and 11 pt text.</p>
+  <p lang="zh">切换两种模式，文字位置始终不变。两边用同一张 13 磅和 11 磅测试图模拟缩小过程。</p>
+  <fieldset>
+    <legend><span lang="en">Simulated downscaling</span><span lang="zh">缩放模拟</span> · 3840 × 2160 → 2560 × 1440</legend>
+    <label><input type="radio" name="mode" id="before" checked><span lang="en">Standard HiDPI</span><span lang="zh">原始 HiDPI</span></label>
+    <label><input type="radio" name="mode" id="after">QHDSharp</label>
+  </fieldset>
+  <figure>
+    <!-- Exact crops of rebuild.swift's two output columns, 880 image pixels apart. -->
+    <svg class="sample" viewBox="36 106 840 340" role="img" aria-label="13 pt and 11 pt text · 黑白背景文字">
+      <defs><image id="pixels" href="comparison.png" width="1792" height="536"/></defs>
+      <use href="#pixels"/>
+    </svg>
+    <figcaption class="detail">
+      <svg viewBox="222 210 28 34" role="img" aria-label="Magnified 11 pt 目 · 放大的目字">
+        <use href="#pixels"/>
+      </svg>
+      <div>
+        <h2><span lang="en">11 pt 目 on white</span><span lang="zh">白底 11 磅「目」字</span></h2>
+        <p><span lang="en">Gray level just below the first inner bar</span><span lang="zh">第一条内横下方一个像素的灰度</span>
+          <strong><output id="gray" aria-live="polite">231</output> / 255</strong></p>
+        <p lang="en">The stroke stays at 20. A brighter gap gives it a little more separation.</p>
+        <p lang="zh">横画的灰度保持在 20。空隙变亮一点，笔画就更容易分开。</p>
+      </div>
+    </figcaption>
+  </figure>
+</main>
+<footer>
+  <span lang="en">Synthetic chart · Your screen may look different.</span>
+  <span lang="zh">合成样图，实际屏幕效果可能不同。</span>
+  <nav>
+    <a lang="en" href="https://github.com/hellomrbigshot/QHDSharp/blob/main/docs/comparison/README.md">How we measured it</a>
+    <a lang="zh" href="https://github.com/hellomrbigshot/QHDSharp/blob/main/docs/comparison/README.zh-CN.md">查看测试方法</a>
+    <a href="https://github.com/hellomrbigshot/QHDSharp">GitHub ↗</a>
+  </nav>
+</footer>
+<script>
+  const root = document.documentElement;
+  const after = document.getElementById('after');
+  function update() {
+    root.classList.toggle('enhanced', after.checked);
+    document.getElementById('gray').value = after.checked ? '243' : '231';
+  }
+  if (navigator.language.startsWith('zh')) root.lang = 'zh';
+  document.getElementById('language').onclick = () => {
+    root.lang = root.lang === 'en' ? 'zh' : 'en';
+  };
+  document.querySelector('fieldset').onchange = update;
+  window.addEventListener('pageshow', update);
+  update();
+</script>
+</html>
